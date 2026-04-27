@@ -1,0 +1,25 @@
+{
+  "name": "bun-dap-adapter",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "description": "Standalone DAP wrapper around Bun's debugger for use with Neovim (nvim-dap) and other DAP-capable editors",
+  "license": "MIT",
+  "scripts": {
+    "update-vendor": "bash scripts/update-vendor.sh",
+    "build": "bun build --compile --outfile bin/bun-dap-adapter src/adapter.ts",
+    "dev": "bun run src/adapter.ts"
+  },
+  "workspaces": [
+    "vendor/bun-debug-adapter-protocol",
+    "vendor/bun-inspector-protocol"
+  ],
+  "dependencies": {
+    "bun-debug-adapter-protocol": "workspace:*",
+    "bun-inspector-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.0"
+  }
+}
