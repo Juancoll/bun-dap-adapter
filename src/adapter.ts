@@ -16,8 +16,6 @@
 
 import { WebSocketDebugAdapter, getAvailablePort, getRandomId } from "bun-debug-adapter-protocol";
 import type { DAP } from "bun-debug-adapter-protocol";
-import { tmpdir } from "node:os";
-
 // ─────────────────────────────────────────────────────────────────────
 // DAP wire protocol: read/write framed messages over stdio
 // ─────────────────────────────────────────────────────────────────────
@@ -76,12 +74,11 @@ function log(...args: unknown[]): void {
 // ─────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  // Build a unique inspector URL. On Unix-like systems use a Unix socket
-  // (faster + no port conflicts); on Windows fall back to TCP.
-  const url =
-    process.platform === "win32"
-      ? `ws://127.0.0.1:${await getAvailablePort()}/${getRandomId()}`
-      : `ws+unix://${tmpdir()}/bun-dap-${getRandomId()}.sock`;
+  // Always use TCP. Unix sockets (ws+unix://) are not supported by the 'ws'
+  // npm package that the vendored inspector depends on; only Bun's native
+  // WebSocket supports them. TCP works everywhere.
+  const port = await getAvailablePort();
+  const url = `ws://127.0.0.1:${port}/${getRandomId()}`;
 
   log(`inspector url: ${url}`);
 

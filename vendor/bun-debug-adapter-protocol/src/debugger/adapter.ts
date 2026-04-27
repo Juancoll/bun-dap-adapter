@@ -2179,8 +2179,11 @@ export class WebSocketDebugAdapter extends BaseDebugAdapter<WebSocketInspector> 
           ...env,
         };
 
-    if (process.platform !== "win32") {
-      // we're on unix
+    if (process.platform !== "win32" && process.env.BUN_DAP_USE_UNIX_SOCKETS === "1") {
+      // we're on unix AND user explicitly opted in to unix sockets
+      // (the npm `ws` package does not support ws+unix:// — only Bun's
+      //  internal client does, so unix sockets only work inside VSCode where
+      //  the bun-vscode extension ships a patched ws). Default is TCP.
       const url = `ws+unix://${randomUnixPath()}`;
       const signal = new UnixSignal();
 
