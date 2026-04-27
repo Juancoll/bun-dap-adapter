@@ -8,7 +8,13 @@
   "scripts": {
     "update-vendor": "bash scripts/update-vendor.sh",
     "build": "bun build --compile --outfile bin/bun-dap-adapter src/adapter.ts",
-    "dev": "bun run src/adapter.ts"
+    "dev": "bun run src/adapter.ts",
+    "test": "bun run scripts/integration-test.ts",
+    "test:smoke": "bun run scripts/smoke-test.ts",
+    "test:bin": "BUN_DAP_ADAPTER_BIN=$PWD/bin/bun-dap-adapter bun run scripts/integration-test.ts"
+  },
+  "bin": {
+    "bun-dap-adapter": "src/adapter.ts"
   },
   "workspaces": [
     "vendor/bun-debug-adapter-protocol",

@@ -36,10 +36,20 @@ class DapClient extends EventEmitter {
 
   constructor() {
     super();
-    this.child = spawn("bun", ["run", adapterPath], {
-      stdio: ["pipe", "pipe", "inherit"],
-      env: { ...process.env, BUN_DAP_DEBUG: process.env.BUN_DAP_DEBUG ?? "" },
-    });
+    // If BUN_DAP_ADAPTER_BIN is set, run the compiled binary instead of
+    // `bun run src/adapter.ts`. Useful to validate the bundled artifact.
+    const bin = process.env.BUN_DAP_ADAPTER_BIN;
+    if (bin) {
+      this.child = spawn(bin, [], {
+        stdio: ["pipe", "pipe", "inherit"],
+        env: { ...process.env, BUN_DAP_DEBUG: process.env.BUN_DAP_DEBUG ?? "" },
+      });
+    } else {
+      this.child = spawn("bun", ["run", adapterPath], {
+        stdio: ["pipe", "pipe", "inherit"],
+        env: { ...process.env, BUN_DAP_DEBUG: process.env.BUN_DAP_DEBUG ?? "" },
+      });
+    }
     this.child.stdout!.on("data", chunk => this.onData(chunk));
     this.child.on("exit", code => this.emit("exit", code));
   }
