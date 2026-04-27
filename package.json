@@ -11,7 +11,9 @@
     "dev": "bun run src/adapter.ts",
     "test": "bun run scripts/integration-test.ts",
     "test:smoke": "bun run scripts/smoke-test.ts",
-    "test:bin": "BUN_DAP_ADAPTER_BIN=$PWD/bin/bun-dap-adapter bun run scripts/integration-test.ts"
+    "test:attach": "bun run scripts/attach-test.ts",
+    "test:bin": "BUN_DAP_ADAPTER_BIN=$PWD/bin/bun-dap-adapter bun run scripts/integration-test.ts",
+    "test:all": "bun run test:smoke && bun run test && bun run test:attach"
   },
   "bin": {
     "bun-dap-adapter": "src/adapter.ts"

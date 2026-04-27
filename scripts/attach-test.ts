@@ -118,22 +118,29 @@ async function run() {
   ok("setBreakpoints");
 
   await client.request("setExceptionBreakpoints", { filters: ["debugger"] });
+
+  // IMPORTANT: register the listener BEFORE configurationDone, because the
+  // 'stopped' event can arrive before our request completes (the inspector
+  // is faster than our request/response round-trip).
+  const stoppedPromise = client.waitForEvent("stopped");
+
   await client.request("configurationDone");
   ok("configurationDone");
   await attachPromise;
   ok("attach completed");
 
-  const stopped = await client.waitForEvent("stopped");
+  const stopped = await stoppedPromise;
   ok(`'stopped' event - reason: ${stopped.body.reason}`);
 
   const stack = await client.request("stackTrace", { threadId: stopped.body.threadId, startFrame: 0, levels: 1 });
   info("top frame:", `${stack.body.stackFrames[0]?.name} @ line ${stack.body.stackFrames[0]?.line}`);
 
+  // Same race for the second stop
+  const stopped2Promise = client.waitForEvent("stopped");
   await client.request("continue", { threadId: stopped.body.threadId });
   ok("continue");
 
-  // expect a second stop on our breakpoint
-  const stopped2 = await client.waitForEvent("stopped");
+  const stopped2 = await stopped2Promise;
   ok(`'stopped' event #2 - reason: ${stopped2.body.reason}`);
   await client.request("continue", { threadId: stopped2.body.threadId });
   await client.request("disconnect", { terminateDebuggee: true });

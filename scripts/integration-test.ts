@@ -177,6 +177,11 @@ async function run() {
   });
   ok("setExceptionBreakpoints [debugger]");
 
+  // IMPORTANT: register stopped listener BEFORE configurationDone so we
+  // don't race past the event (the inspector can fire it before our
+  // request/response round-trip completes).
+  const stoppedPromise = client.waitForEvent("stopped");
+
   // 5. configurationDone
   await client.request("configurationDone");
   ok("configurationDone");
@@ -186,7 +191,7 @@ async function run() {
   ok("launch completed");
 
   // 6. wait for stopped (debugger statement or breakpoint)
-  const stopped = await client.waitForEvent("stopped");
+  const stopped = await stoppedPromise;
   ok(`'stopped' event - reason: ${stopped.body.reason}`);
 
   const threadId = stopped.body.threadId;
@@ -211,11 +216,13 @@ async function run() {
   }
 
   // 9. continue past the `debugger;` — should hit our breakpoint on line 11
+  // Same race as above: register listener before sending continue.
+  const stopped2Promise = client.waitForEvent("stopped");
   await client.request("continue", { threadId });
   ok("continue (past debugger statement)");
 
   // 10. wait for second stop (file breakpoint on line 11)
-  const stopped2 = await client.waitForEvent("stopped");
+  const stopped2 = await stopped2Promise;
   ok(`'stopped' event #2 - reason: ${stopped2.body.reason}`);
   const stack2 = await client.request("stackTrace", { threadId: stopped2.body.threadId, startFrame: 0, levels: 1 });
   info("top frame:", `${stack2.body.stackFrames[0]?.name} @ line ${stack2.body.stackFrames[0]?.line}`);
