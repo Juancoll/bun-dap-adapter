@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "update-vendor": "bash scripts/update-vendor.sh",
-    "build": "bun build --compile --outfile bin/bun-dap-adapter src/adapter.ts",
+    "build": "bun build --compile --define process.env.NODE_ENV='\"production\"' --outfile bin/bun-dap-adapter src/adapter.ts",
     "dev": "bun run src/adapter.ts",
     "test": "bun run scripts/integration-test.ts",
     "test:smoke": "bun run scripts/smoke-test.ts",

@@ -110,6 +110,24 @@ async function main(): Promise<void> {
     inputBuffer = Buffer.concat([inputBuffer, chunk]);
     for (const msg of tryParseMessages()) {
       const m = msg as DAP.Request;
+
+      // ─── Fix for non-VSCode clients (nvim-dap, etc.) ───────────
+      // Bun's adapter (vendor/bun-debug-adapter-protocol/src/debugger/adapter.ts:498-501)
+      // auto-calls configurationDone() during initialize if the client doesn't
+      // declare supportsConfigurationDoneRequest AND clientID !== "vscode".
+      // This makes Bun start executing immediately, before the client has a
+      // chance to send setBreakpoints, so breakpoints miss on the first run.
+      //
+      // Fix: spoof clientID as "vscode" so Bun trusts that the client will
+      // properly send configurationDone after setting breakpoints.
+      if (m.command === "initialize" && m.arguments) {
+        const args = m.arguments as Record<string, unknown>;
+        if (args.clientID !== "vscode") {
+          log(`!! spoofing clientID '${args.clientID}' → 'vscode' (was '${args.clientID}')`);
+          args.clientID = "vscode";
+        }
+      }
+
       log(`-> request`, m.command, m.seq);
       adapter.emit("Adapter.request", m);
     }
